@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>305系 運転台コンソール</title>
+<style>
+body{font-family:'Helvetica Neue',Arial,sans-serif;background:#121212;color:#fff;padding:20px;display:flex;flex-direction:column;align-items:center;}
+.console{background:#2c2c2c;border:4px solid #444;border-radius:15px;width:100%;max-width:500px;padding:20px;}
+.screen-info{background:#000;border:2px solid #555;padding:15px;border-radius:8px;margin-bottom:20px;text-align:center;}
+.stat{font-size:14px;color:#e2007e;font-weight:bold;margin-bottom:5px;}
+.name{font-size:24px;font-weight:bold;letter-spacing:2px;}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;}
+button{padding:20px;font-size:18px;font-weight:bold;border:none;border-radius:10px;cursor:pointer;color:#fff;}
+.bm{background:#d4a017;}.ba{background:#0072bc;}.bn{background:#28a745;width:100%;margin-top:10px;}
+.foot{margin-top:15px;font-size:12px;color:#888;text-align:center;}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#888;margin-right:6px;}
+.dot.ok{background:#28a745;}.dot.err{background:#e74c3c;}
+</style>
+</head>
+<body>
+<div class="console">
+  <div style="margin-bottom:15px;font-weight:bold;color:#ccc;">筑肥線・地下鉄空港線直通</div>
+  <div class="screen-info">
+    <div class="stat" id="ui-status">停車中</div>
+    <div class="name" id="ui-station">筑前前原</div>
+    <div style="font-size:12px;color:#aaa;margin-top:5px;" id="ui-next">次は：糸島高校前</div>
+  </div>
+  <div class="grid">
+    <button class="bm" onclick="setStatus('まもなく')">まもなく</button>
+    <button class="ba" onclick="setStatus('停車中')">駅到着</button>
+  </div>
+  <button class="bn" onclick="nextStation()">発車（次の駅へ）</button>
+  <div class="foot"><span class="dot" id="dot"></span>行先：姪浜ゆき　現在：<span id="ui-idx">1</span>/8駅目</div>
+</div>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import{getDatabase,ref,set}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+const app=initializeApp({
+  apiKey:"AIzaSyCajhxTycqSPp0l0ylcVH9Z6Q6I-SahKxE",
+  authDomain:"jrkyushu-4b8b8.firebaseapp.com",
+  databaseURL:"https://jrkyushu-4b8b8-default-rtdb.firebaseio.com",
+  projectId:"jrkyushu-4b8b8",
+  storageBucket:"jrkyushu-4b8b8.firebasestorage.app",
+  messagingSenderId:"902073194712",
+  appId:"1:902073194732:web:bd94e6e04cf74b6dc85fad"
+});
+const db=getDatabase(app);
+const route=[
+  {s_ja_k:"筑前前原",s_ja_h:"ちくぜんまえばる",s_en:"Chikuzen-Maebaru",s_ko:"지쿠젠마에바루",s_zh:"筑前前原",sid:"08"},
+  {s_ja_k:"糸島高校前",s_ja_h:"いとしまこうこうまえ",s_en:"Itoshima-Kokomae",s_ko:"이토시마고코마에",s_zh:"糸岛高校前",sid:"07"},
+  {s_ja_k:"波多江",s_ja_h:"はたえ",s_en:"Hatae",s_ko:"하타에",s_zh:"波多江",sid:"06"},
+  {s_ja_k:"周船寺",s_ja_h:"すせんじ",s_en:"Susenji",s_ko:"스센지",s_zh:"周船寺",sid:"05"},
+  {s_ja_k:"九大学研都市",s_ja_h:"きゅうだいがっけんとし",s_en:"Kyudai-gakkentoshi",s_ko:"규다이가켄토시",s_zh:"九大学研都市",sid:"04"},
+  {s_ja_k:"今宿",s_ja_h:"いまじゅく",s_en:"Imajuku",s_ko:"이마쥬쿠",s_zh:"今宿",sid:"03"},
+  {s_ja_k:"下山門",s_ja_h:"しもやまと",s_en:"Shimoyamato",s_ko:"시모야마토",s_zh:"下山门",sid:"02"},
+  {s_ja_k:"姪浜",s_ja_h:"めいのはま",s_en:"Meinohama",s_ko:"메이노하마",s_zh:"姪浜",sid:"01"}
+];
+let idx=0,status="停車中";
+const dot=document.getElementById('dot');
+function flash(ok){dot.className='dot '+(ok?'ok':'err');setTimeout(()=>dot.className='dot',1500);}
+async function push(){
+  const st=route[idx];
+  try{
+    await set(ref(db,'lcd/305'),{...st,d_ja_h:"めいのはま",d_ja_k:"姪浜",d_en:"Meinohama",d_ko:"메이노하마",d_zh:"姪浜",line:"JK",carNow:1,status,ts:Date.now()});
+    flash(true);
+  }catch(e){flash(false);console.error(e);}
+}
+function render(){
+  const st=route[idx];
+  document.getElementById('ui-status').innerText=status;
+  document.getElementById('ui-station').innerText=st.s_ja_k;
+  document.getElementById('ui-idx').innerText=idx+1;
+  const nx=route[idx+1];
+  document.getElementById('ui-next').innerText=nx?"次は："+nx.s_ja_k:"終点です";
+}
+window.setStatus=s=>{status=s;render();push();};
+window.nextStation=()=>{
+  if(idx<route.length-1){idx++;status="走行中";render();push();}
+  else alert("終点・姪浜に到着しました");
+};
+render();push();
+</script>
+</body>
+</html>
